@@ -2,7 +2,7 @@
 
 카카오 부트캠프 4기 ai 해커톤
 
-Spring Boot + PostgreSQL(pgvector) 개발 환경입니다.
+Spring Boot + MongoDB 개발 환경입니다.
 DB 설치나 접속 정보 설정 없이, **저장소를 받아서 앱을 실행하기만 하면** 됩니다.
 
 ## 사전 준비
@@ -26,18 +26,17 @@ IntelliJ를 쓴다면 `KtbAiHackathon14Application`의 Run 버튼을 눌러도 �
 
 ### 실행하면 자동으로 벌어지는 일
 
-1. `compose.yaml`을 읽어 PostgreSQL 컨테이너를 기동
+1. `compose.yaml`을 읽어 MongoDB 컨테이너를 기동
 2. DB가 접속 가능해질 때까지 대기
-3. 접속 정보(url·계정·비밀번호)를 앱에 자동 주입
+3. 접속 정보(호스트·포트·계정)를 앱에 자동 주입
 4. 앱 종료 시 컨테이너도 정지
 
-`docker compose up`을 직접 칠 필요도, `application.properties`에 `spring.datasource.*`를 쓸 필요도 없습니다.
+`docker compose up`을 직접 칠 필요도, `application.properties`에 `spring.data.mongodb.*`를 쓸 필요도 없습니다.
 
 ## 프로젝트 구조
 
 ```
-compose.yaml                          # PostgreSQL(pgvector) 컨테이너 정의
-docker/postgres/init/                 # DB 최초 기동 시 1회 실행되는 SQL
+compose.yaml                          # MongoDB 컨테이너 정의
 src/main/java/…/HomeController.java   # 화면 라우팅 (서버 렌더링)
 src/main/java/…/ApiController.java    # REST API
 src/main/java/…/login/                # 카카오 로그인
@@ -59,18 +58,24 @@ src/main/resources/
 
 | 항목 | 값 |
 |---|---|
-| 호스트 / 포트 | `localhost:15432` (5432 충돌을 피하려고 옮겼습니다) |
+| 호스트 / 포트 | `localhost:37017` (27017 충돌을 피하려고 옮겼습니다) |
 | DB / 계정 / 비밀번호 | `hackathon` / `hackathon` / `hackathon` |
-| 확장 | `vector` (pgvector) 설치 완료 |
+| 인증 DB | `admin` |
 
-DB 툴(DataGrip 등)로 직접 붙을 때만 위 정보를 쓰면 됩니다.
+DB 툴(MongoDB Compass 등)로 직접 붙을 때만 위 정보를 쓰면 됩니다.
 
-```bash
-# psql로 접속
-docker compose exec postgres psql -U hackathon -d hackathon
+```
+mongodb://hackathon:hackathon@localhost:37017/hackathon?authSource=admin
 ```
 
-`spring.jpa.hibernate.ddl-auto=update`라서 엔티티를 만들면 테이블이 자동 생성됩니다.
+```bash
+# mongosh로 접속
+docker compose exec mongo mongosh -u hackathon -p hackathon --authenticationDatabase admin hackathon
+```
+
+컬렉션은 문서를 처음 저장할 때 자동으로 만들어집니다.
+`@Indexed(unique = true)` 로 선언한 인덱스는 `spring.data.mongodb.auto-index-creation=true` 설정 덕에
+앱 기동 시 자동 생성됩니다.
 
 ## 카카오 로그인
 
@@ -124,7 +129,7 @@ kakao.client-secret=          # Client Secret을 '사용안함'으로 뒀다면 
        ├ state 대조 (위조된 콜백 차단)
        ├ POST kauth.kakao.com/oauth/token   인가 코드 → 액세스 토큰
        ├ GET  kapi.kakao.com/v2/user/me     회원번호 · 닉네임
-       ├ kakao_user 테이블에 저장 (회원번호 기준 upsert)
+       ├ kakao_user 컬렉션에 저장 (회원번호 기준 upsert)
        └ 세션에 사용자 ID 저장
   → 302 /                           메인 화면이 "로그인 완료"로 바뀜
 ```
@@ -139,7 +144,7 @@ kakao.client-secret=          # Client Secret을 '사용안함'으로 뒀다면 
 | `login/KakaoAuthController` | `/login`, `/callback`, `/logout` 라우팅과 state 검증 |
 | `login/KakaoOAuthClient` | 카카오 서버 호출 (인가 URL 생성, 토큰 교환, 사용자 조회) |
 | `login/LoginService` | 인가 코드 → 토큰 → 사용자 정보 → 저장 흐름 |
-| `login/KakaoUser` | `kakao_user` 테이블 엔티티 |
+| `login/KakaoUser` | `kakao_user` 컬렉션 문서 |
 | `templates/index.html` | 로그인 전/후 화면 분기 |
 
 ### 알아둘 점
@@ -166,7 +171,7 @@ devtools가 들어있어 정적 리소스와 템플릿은 재시작 없이 반�
 ./gradlew test             # 테스트 (테스트도 컨테이너를 사용합니다)
 
 docker compose ps          # 컨테이너 상태 확인
-docker compose logs -f postgres
+docker compose logs -f mongo
 docker compose down        # 컨테이너 정지 (데이터는 유지)
 docker compose down -v     # 데이터까지 삭제 후 초기화
 ```
@@ -176,9 +181,9 @@ docker compose down -v     # 데이터까지 삭제 후 초기화
 | 증상 | 해결 |
 |---|---|
 | `Cannot connect to the Docker daemon` | Docker Desktop이 실행 중인지 확인 |
-| 포트 15432가 이미 사용 중 | `compose.yaml`의 `15432:5432`를 다른 번호로 변경 |
-| `Failed to configure a DataSource` | 컨테이너가 안 뜬 경우입니다. `docker compose ps`로 상태를 확인하고 `docker compose logs postgres`를 보세요 |
-| DB를 처음부터 다시 만들고 싶음 | `docker compose down -v` 후 다시 실행 (`docker/postgres/init/`의 SQL이 재실행됩니다) |
+| 포트 37017이 이미 사용 중 | `compose.yaml`의 `37017:27017`을 다른 번호로 변경 |
+| DB 연결 실패 | 컨테이너가 안 뜬 경우입니다. `docker compose ps`로 상태를 확인하고 `docker compose logs mongo`를 보세요 |
+| DB를 처음부터 다시 만들고 싶음 | `docker compose down -v` 후 다시 실행 |
 | 화면 수정이 반영되지 않음 | 위 "Build project automatically" 설정 확인 |
 | 로그인 버튼이 회색 | `application-local.properties`의 `kakao.rest-api-key`가 비어 있습니다 |
 | `KOE101 invalid_client` | REST API 키가 틀렸습니다. JavaScript 키를 넣지 않았는지 확인하세요 |

@@ -1,27 +1,20 @@
 services:
-  postgres:
-    # pgvector 확장이 미리 빌드된 공식 PostgreSQL 17 이미지
-    image: 'pgvector/pgvector:pg17'
-    labels:
-      # 이미지 이름이 'postgres'가 아니므로 Spring이 Postgres로 인식하지 못한다.
-      # 이 label이 있어야 spring-boot-docker-compose가 접속 정보를 자동 주입한다.
-      org.springframework.boot.service-connection: postgres
+  mongo:
+    image: 'mongo:8'
     environment:
-      POSTGRES_DB: 'hackathon'
-      POSTGRES_USER: 'hackathon'
-      POSTGRES_PASSWORD: 'hackathon'
+      MONGO_INITDB_ROOT_USERNAME: 'hackathon'
+      MONGO_INITDB_ROOT_PASSWORD: 'hackathon'
+      MONGO_INITDB_DATABASE: 'hackathon'
     ports:
-      # 로컬에 이미 PostgreSQL이 떠 있어도 충돌하지 않도록 15432로 매핑한다.
-      - '15432:5432'
+      # 로컬에 이미 MongoDB가 떠 있어도 충돌하지 않도록 37017로 매핑한다.
+      - '37017:27017'
     volumes:
-      - 'pgdata:/var/lib/postgresql/data'
-      # 데이터 볼륨이 비어 있을 때(=최초 기동) 한 번만 실행된다.
-      - './docker/postgres/init:/docker-entrypoint-initdb.d:ro'
+      - 'mongodata:/data/db'
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U hackathon -d hackathon']
+      test: ['CMD', 'mongosh', '--quiet', '--eval', "db.adminCommand('ping').ok"]
       interval: 5s
       timeout: 5s
       retries: 10
 
 volumes:
-  pgdata:
+  mongodata:

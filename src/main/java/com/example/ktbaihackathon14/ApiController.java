@@ -3,8 +3,8 @@ package com.example.ktbaihackathon14;
 import java.time.LocalDateTime;
 import java.util.Map;
 
-import javax.sql.DataSource;
-
+import org.bson.Document;
+import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -17,10 +17,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api")
 public class ApiController {
 
-    private final DataSource dataSource;
+    private final MongoTemplate mongoTemplate;
 
-    public ApiController(DataSource dataSource) {
-        this.dataSource = dataSource;
+    public ApiController(MongoTemplate mongoTemplate) {
+        this.mongoTemplate = mongoTemplate;
     }
 
     @GetMapping("/health")
@@ -32,13 +32,13 @@ public class ApiController {
     }
 
     /**
-     * 실제로 커넥션을 열어 컨테이너까지 살아 있는지 확인한다.
+     * 실제로 명령을 보내 컨테이너까지 살아 있는지 확인한다.
      */
     private String databaseVersion() {
-        try (var connection = dataSource.getConnection();
-             var statement = connection.createStatement();
-             var rs = statement.executeQuery("SELECT version()")) {
-            return rs.next() ? rs.getString(1) : "unknown";
+        try {
+            Document buildInfo = mongoTemplate.executeCommand(new Document("buildInfo", 1));
+            return "MongoDB " + buildInfo.getString("version")
+                    + " (" + mongoTemplate.getDb().getName() + ")";
         } catch (Exception e) {
             return "unavailable: " + e.getMessage();
         }

@@ -2,12 +2,9 @@ package com.example.ktbaihackathon14.login;
 
 import java.time.LocalDateTime;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.mapping.Document;
 
 /**
  * 카카오로 로그인한 사용자.
@@ -15,40 +12,38 @@ import jakarta.persistence.Table;
  * <p>액세스 토큰을 평문으로 저장한다. 해커톤 범위의 선택이며,
  * 운영 서비스라면 암호화하거나 별도 저장소로 분리해야 한다.
  */
-@Entity
-@Table(name = "kakao_user")
+@Document(collection = "kakao_user")
 public class KakaoUser {
 
+    /**
+     * MongoDB가 만들어주는 ObjectId 문자열.
+     */
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private String id;
 
     /**
-     * 카카오 회원번호. 같은 사용자가 다시 로그인해도 행이 늘어나지 않도록 unique로 둔다.
+     * 카카오 회원번호. 같은 사용자가 다시 로그인해도 문서가 늘어나지 않도록 unique 인덱스를 건다.
+     * 인덱스는 spring.data.mongodb.auto-index-creation=true 일 때 기동 시 생성된다.
      */
-    @Column(nullable = false, unique = true)
+    @Indexed(unique = true)
     private Long kakaoId;
 
     private String nickname;
 
-    @Column(length = 512)
     private String profileImageUrl;
 
-    @Column(length = 512)
     private String accessToken;
 
-    @Column(length = 512)
     private String refreshToken;
 
     private LocalDateTime accessTokenExpiresAt;
 
-    @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
     private LocalDateTime updatedAt;
 
     protected KakaoUser() {
-        // JPA용 기본 생성자
+        // 매핑용 기본 생성자
     }
 
     public KakaoUser(Long kakaoId) {
@@ -87,7 +82,7 @@ public class KakaoUser {
         return accessToken.substring(0, 6) + "…(" + accessToken.length() + "자)";
     }
 
-    public Long getId() {
+    public String getId() {
         return id;
     }
 

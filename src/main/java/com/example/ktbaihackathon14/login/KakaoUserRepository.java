@@ -2,9 +2,9 @@ package com.example.ktbaihackathon14.login;
 
 import java.util.Optional;
 
-import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.mongodb.repository.MongoRepository;
 
-public interface KakaoUserRepository extends JpaRepository<KakaoUser, Long> {
+public interface KakaoUserRepository extends MongoRepository<KakaoUser, String> {
 
     Optional<KakaoUser> findByKakaoId(Long kakaoId);
 }

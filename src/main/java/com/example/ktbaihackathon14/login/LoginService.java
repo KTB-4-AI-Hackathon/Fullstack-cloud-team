@@ -3,7 +3,6 @@ package com.example.ktbaihackathon14.login;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import jakarta.servlet.http.HttpSession;
 
@@ -24,7 +23,6 @@ public class LoginService {
         this.kakaoUserRepository = kakaoUserRepository;
     }
 
-    @Transactional
     public KakaoUser login(String authorizationCode) {
         KakaoToken token = kakaoOAuthClient.requestToken(authorizationCode);
         KakaoProfile profile = kakaoOAuthClient.requestProfile(token.accessToken());
@@ -40,12 +38,11 @@ public class LoginService {
     /**
      * 세션에 담긴 사용자 ID로 현재 로그인한 사용자를 찾는다.
      */
-    @Transactional(readOnly = true)
     public Optional<KakaoUser> findLoggedInUser(HttpSession session) {
         Object userId = session.getAttribute(SESSION_USER_ID);
         if (userId == null) {
             return Optional.empty();
         }
-        return kakaoUserRepository.findById((Long) userId);
+        return kakaoUserRepository.findById((String) userId);
     }
 }
