@@ -81,6 +81,21 @@ public class KakaoOAuthClient {
                 .body(KakaoToken.class);
     }
 
+    /**
+     * 카카오 API를 GET으로 호출하고 응답을 상태 코드째로 돌려준다.
+     *
+     * <p>exchange()를 쓰면 4xx/5xx에도 예외를 던지지 않아 에러 응답 본문을 그대로 볼 수 있다.
+     * 동의항목이 없으면 카카오가 어떤 코드를 주는지 확인해야 하므로 이 방식이 필요하다.
+     */
+    public KakaoApiResult get(String path, String accessToken) {
+        return restClient.get()
+                .uri(API_HOST + path)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                .exchange((request, response) -> new KakaoApiResult(
+                        response.getStatusCode().value(),
+                        response.bodyTo(String.class)), false);
+    }
+
     public KakaoProfile requestProfile(String accessToken) {
         return restClient.get()
                 .uri(API_HOST + "/v2/user/me")

@@ -61,7 +61,33 @@
             <dt>최근 로그인</dt>
             <dd th:text="${loginUser.updatedAt}">-</dd>
         </dl>
-        <p class="hint">위 정보는 <strong>kakao_user 테이블에 저장된 값</strong>입니다.</p>
+        <p class="hint">위 정보는 <strong>kakao_user 컬렉션에 저장된 값</strong>입니다.</p>
+    </section>
+
+    <!-- 저장된 액세스 토큰으로 카카오 API를 호출해 응답을 그대로 보여준다. -->
+    <section class="card" th:if="${loginUser}">
+        <h2>카카오 API 테스트</h2>
+        <p class="hint">
+            서버가 저장된 액세스 토큰으로 대신 호출합니다. 토큰은 브라우저로 내려오지 않습니다.
+        </p>
+
+        <div class="api-buttons">
+            <button type="button" class="api-button" data-api="/api/kakao/talk-profile">
+                카카오톡 프로필<br><code>/v1/api/talk/profile</code>
+            </button>
+            <button type="button" class="api-button" data-api="/api/kakao/user-me">
+                사용자 정보<br><code>/v2/user/me</code>
+            </button>
+            <button type="button" class="api-button" data-api="/api/kakao/scopes">
+                동의항목<br><code>/v2/user/scopes</code>
+            </button>
+        </div>
+
+        <div id="api-result-box" hidden>
+            <p class="api-meta"><span id="api-endpoint"></span> → <span id="api-status"></span></p>
+            <pre id="api-result"></pre>
+            <p id="api-guide" class="api-guide" hidden></p>
+        </div>
     </section>
 
     <!-- 클라이언트 렌더링: 아래 영역은 app.js가 /api/health 응답으로 채운다. -->

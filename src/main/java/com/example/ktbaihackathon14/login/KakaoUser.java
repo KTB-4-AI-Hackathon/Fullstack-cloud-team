@@ -86,6 +86,14 @@ public class KakaoUser {
         return id;
     }
 
+    /**
+     * 액세스 토큰은 비밀값이라 같은 패키지 안에서만 꺼낼 수 있게 둔다.
+     * 화면이나 API 응답에 그대로 실어 보내면 안 된다.
+     */
+    String getAccessToken() {
+        return accessToken;
+    }
+
     public Long getKakaoId() {
         return kakaoId;
     }
