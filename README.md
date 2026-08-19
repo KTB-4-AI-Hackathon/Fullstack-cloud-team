@@ -2,7 +2,7 @@
 
 웹사이트 개발용 · 카카오 부트캠프 4기 AI 해커톤
 
-Spring Boot + MongoDB 개발 환경입니다.
+Spring Boot + MongoDB + PostgreSQL 개발 환경입니다.
 DB 설치나 접속 정보 설정 없이, **저장소를 받아서 앱을 실행하기만 하면** 됩니다.
 
 ## 사전 준비
@@ -26,7 +26,7 @@ IntelliJ를 쓴다면 `KtbAiHackathon14Application`의 Run 버튼을 눌러도 �
 
 ### 실행하면 자동으로 벌어지는 일
 
-1. `compose.yaml`을 읽어 MongoDB 컨테이너를 기동
+1. `compose.yaml`을 읽어 MongoDB·PostgreSQL 컨테이너를 기동
 2. DB가 접속 가능해질 때까지 대기
 3. 접속 정보(호스트·포트·계정)를 앱에 자동 주입
 4. 앱 종료 시 컨테이너도 정지
@@ -36,7 +36,7 @@ IntelliJ를 쓴다면 `KtbAiHackathon14Application`의 Run 버튼을 눌러도 �
 ## 프로젝트 구조
 
 ```
-compose.yaml                          # MongoDB 컨테이너 정의
+compose.yaml                          # MongoDB · PostgreSQL 컨테이너 정의
 src/main/java/…/HomeController.java   # 화면 라우팅 (서버 렌더링)
 src/main/java/…/ApiController.java    # REST API
 src/main/java/…/login/                # 카카오 로그인
@@ -56,26 +56,36 @@ src/main/resources/
 
 ## 데이터베이스
 
-| 항목 | 값 |
-|---|---|
-| 호스트 / 포트 | `localhost:37017` (27017 충돌을 피하려고 옮겼습니다) |
-| DB / 계정 / 비밀번호 | `hackathon` / `hackathon` / `hackathon` |
-| 인증 DB | `admin` |
+컨테이너 두 개가 함께 뜹니다. **애플리케이션은 MongoDB만 사용**하고,
+PostgreSQL은 팀에서 필요할 때 바로 쓸 수 있도록 함께 띄웁니다.
 
-DB 툴(MongoDB Compass 등)로 직접 붙을 때만 위 정보를 쓰면 됩니다.
+| | MongoDB | PostgreSQL |
+|---|---|---|
+| 호스트 / 포트 | `localhost:37017` | `localhost:15432` |
+| DB / 계정 / 비밀번호 | `hackathon` (셋 다 동일) | `hackathon` (셋 다 동일) |
+| 앱 연동 | ✅ 자동 주입 | ❌ 미연동 (컨테이너만) |
+
+기본 포트(27017 / 5432)가 아닌 이유는 로컬이나 다른 프로젝트와 충돌하지 않게 하기 위해서입니다.
 
 ```
 mongodb://hackathon:hackathon@localhost:37017/hackathon?authSource=admin
+jdbc:postgresql://localhost:15432/hackathon
 ```
 
 ```bash
-# mongosh로 접속
+# mongosh 접속
 docker compose exec mongo mongosh -u hackathon -p hackathon --authenticationDatabase admin hackathon
+
+# psql 접속
+docker compose exec postgres psql -U hackathon -d hackathon
 ```
 
-컬렉션은 문서를 처음 저장할 때 자동으로 만들어집니다.
-`@Indexed(unique = true)` 로 선언한 인덱스는 `spring.data.mongodb.auto-index-creation=true` 설정 덕에
+MongoDB 컬렉션은 문서를 처음 저장할 때 자동 생성됩니다.
+`@Indexed(unique = true)` 인덱스는 `spring.data.mongodb.auto-index-creation=true` 덕에
 앱 기동 시 자동 생성됩니다.
+
+PostgreSQL을 앱에서 쓰려면 `build.gradle`에 JDBC 의존성을 추가해야 합니다.
+현재는 JDBC가 없어 Spring이 DataSource를 만들지 않습니다.
 
 ## 카카오 로그인
 
@@ -192,6 +202,7 @@ devtools가 들어있어 정적 리소스와 템플릿은 재시작 없이 반�
 
 docker compose ps          # 컨테이너 상태 확인
 docker compose logs -f mongo
+docker compose logs -f postgres
 docker compose down        # 컨테이너 정지 (데이터는 유지)
 docker compose down -v     # 데이터까지 삭제 후 초기화
 ```
@@ -201,7 +212,7 @@ docker compose down -v     # 데이터까지 삭제 후 초기화
 | 증상 | 해결 |
 |---|---|
 | `Cannot connect to the Docker daemon` | Docker Desktop이 실행 중인지 확인 |
-| 포트 37017이 이미 사용 중 | `compose.yaml`의 `37017:27017`을 다른 번호로 변경 |
+| 포트 37017 / 15432가 이미 사용 중 | `compose.yaml`의 포트 매핑을 다른 번호로 변경 |
 | DB 연결 실패 | 컨테이너가 안 뜬 경우입니다. `docker compose ps`로 상태를 확인하고 `docker compose logs mongo`를 보세요 |
 | DB를 처음부터 다시 만들고 싶음 | `docker compose down -v` 후 다시 실행 |
 | 화면 수정이 반영되지 않음 | 위 "Build project automatically" 설정 확인 |

@@ -16,5 +16,24 @@ services:
       timeout: 5s
       retries: 10
 
+  postgres:
+    # 애플리케이션은 MongoDB를 쓰지만, 팀에서 함께 쓸 수 있도록 함께 띄운다.
+    image: 'postgres:17-alpine'
+    environment:
+      POSTGRES_DB: 'hackathon'
+      POSTGRES_USER: 'hackathon'
+      POSTGRES_PASSWORD: 'hackathon'
+    ports:
+      # 로컬이나 다른 프로젝트가 5432를 쓰고 있어도 충돌하지 않도록 15432로 매핑한다.
+      - '15432:5432'
+    volumes:
+      - 'pgdata:/var/lib/postgresql/data'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U hackathon -d hackathon']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
 volumes:
   mongodata:
+  pgdata:
