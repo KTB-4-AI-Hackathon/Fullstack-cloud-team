@@ -94,3 +94,39 @@ button:disabled {
     color: var(--muted);
     font-size: 0.85rem;
 }
+
+/* 카카오 로그인 버튼: 카카오 디자인 가이드의 기본 색상(#FEE500)을 따른다. */
+.kakao-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: 100%;
+    max-width: 300px;
+    margin-top: 1rem;
+    padding: 0.75rem 1rem;
+    font-size: 1rem;
+    font-weight: 600;
+    color: rgba(0, 0, 0, 0.85);
+    background: #FEE500;
+    border-radius: 8px;
+}
+
+.kakao-button:disabled {
+    opacity: 0.45;
+}
+
+.kakao-symbol {
+    width: 1.1rem;
+    height: 1.1rem;
+    flex-shrink: 0;
+}
+
+.card h2 {
+    margin: 0;
+    font-size: 1.1rem;
+}
+
+.card + .card {
+    margin-top: 1.25rem;
+}

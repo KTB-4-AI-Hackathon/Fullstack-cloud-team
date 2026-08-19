@@ -68,6 +68,54 @@ docker compose exec postgres psql -U hackathon -d hackathon
 
 `spring.jpa.hibernate.ddl-auto=update`라서 엔티티를 만들면 테이블이 자동 생성됩니다.
 
+## 카카오 로그인
+
+화면에 카카오 로그인 버튼이 있지만 **API 키가 비어 있어 비활성 상태**입니다.
+아래 두 곳만 채우면 동작합니다.
+
+### 1. 키 발급
+
+[카카오 개발자 콘솔](https://developers.kakao.com) → 내 애플리케이션 → 애플리케이션 추가
+
+- **앱 설정 > 앱 키** 에서 **JavaScript 키**를 복사합니다. (REST API 키가 아닙니다)
+- **제품 설정 > 카카오 로그인** 을 **ON** 으로 켭니다.
+- **제품 설정 > 카카오 로그인 > Redirect URI** 에 아래 값을 등록합니다.
+
+  ```
+  http://localhost:8080/oauth/kakao/callback
+  ```
+
+- **앱 설정 > 플랫폼 > Web** 에 사이트 도메인 `http://localhost:8080` 을 등록합니다.
+
+### 2. 프로젝트에 넣기
+
+`src/main/resources/application.properties`
+
+```properties
+kakao.javascript-key=여기에_JavaScript_키
+kakao.redirect-uri=http://localhost:8080/oauth/kakao/callback
+```
+
+앱을 재시작하면 버튼이 활성화됩니다.
+
+> JavaScript 키는 브라우저에 노출되는 값이라 공개돼도 되는 키입니다.
+> 다만 **REST API 키와 Admin 키는 절대 저장소에 커밋하면 안 됩니다.**
+> 서버 측 토큰 교환을 붙일 때는 환경변수나 `application-local.properties`(gitignore 대상)로 분리하세요.
+
+### 아직 구현되지 않은 것
+
+현재는 **버튼과 카카오 인증 화면으로 보내는 것까지만** 되어 있습니다.
+로그인 후 돌아오는 `/oauth/kakao/callback`을 처리하는 컨트롤러는 없으므로,
+로그인을 완료하면 404가 뜹니다. 인가 코드로 토큰을 교환하는 서버 로직은 별도로 구현해야 합니다.
+
+관련 파일:
+
+| 파일 | 역할 |
+|---|---|
+| `templates/index.html` | 버튼 마크업, 키를 내려보내는 `<meta>` 태그, 카카오 SDK 로드 |
+| `static/js/app.js` | `Kakao.init()` 및 `Kakao.Auth.authorize()` 호출 |
+| `HomeController.java` | 설정값을 읽어 화면으로 전달 |
+
 ## 개발 중 알아두면 좋은 것
 
 ### HTML/CSS/JS 수정이 바로 반영되게 하기
