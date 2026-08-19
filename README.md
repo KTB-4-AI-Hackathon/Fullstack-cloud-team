@@ -1,4 +1,6 @@
-# KTB AI Hackathon 14
+# ktb4-ai-Hackathon-team14
+
+카카오 부트캠프 4기 ai 해커톤
 
 Spring Boot + PostgreSQL(pgvector) 개발 환경입니다.
 DB 설치나 접속 정보 설정 없이, **저장소를 받아서 앱을 실행하기만 하면** 됩니다.
