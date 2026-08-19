@@ -86,7 +86,7 @@ docker compose exec postgres psql -U hackathon -d hackathon
 | 앱 설정 > 앱 키 | **REST API 키** 복사 (JavaScript 키 아님) |
 | 앱 설정 > 플랫폼 > Web | 사이트 도메인에 `http://localhost:8080` 등록 |
 | 제품 설정 > 카카오 로그인 | 활성화 **ON** |
-| 제품 설정 > 카카오 로그인 > Redirect URI | `http://localhost:8080/oauth/kakao/callback` 등록 |
+| 제품 설정 > 카카오 로그인 > Redirect URI | `http://localhost:8080/auth/kakao/callback` 등록 |
 | 제품 설정 > 카카오 로그인 > 동의항목 | **닉네임**, **프로필 사진** 을 선택 동의로 설정 |
 | 제품 설정 > 카카오 로그인 > 보안 | Client Secret (선택. 켰다면 값 복사) |
 
@@ -117,10 +117,10 @@ kakao.client-secret=          # Client Secret을 '사용안함'으로 뒀다면 
 
 ```
 [카카오 로그인 버튼]
-  → GET /oauth/kakao/login          서버가 state를 만들어 세션에 저장
+  → GET /auth/kakao/login          서버가 state를 만들어 세션에 저장
   → 302 kauth.kakao.com/oauth/authorize
   → 카카오 로그인 · 동의
-  → GET /oauth/kakao/callback?code=…&state=…
+  → GET /auth/kakao/callback?code=…&state=…
        ├ state 대조 (위조된 콜백 차단)
        ├ POST kauth.kakao.com/oauth/token   인가 코드 → 액세스 토큰
        ├ GET  kapi.kakao.com/v2/user/me     회원번호 · 닉네임
@@ -182,6 +182,6 @@ docker compose down -v     # 데이터까지 삭제 후 초기화
 | 화면 수정이 반영되지 않음 | 위 "Build project automatically" 설정 확인 |
 | 로그인 버튼이 회색 | `application-local.properties`의 `kakao.rest-api-key`가 비어 있습니다 |
 | `KOE101 invalid_client` | REST API 키가 틀렸습니다. JavaScript 키를 넣지 않았는지 확인하세요 |
-| `KOE006 redirect_uri mismatch` | 카카오 콘솔의 Redirect URI가 `http://localhost:8080/oauth/kakao/callback`와 정확히 일치해야 합니다 |
+| `KOE006 redirect_uri mismatch` | 카카오 콘솔의 Redirect URI가 `http://localhost:8080/auth/kakao/callback`와 정확히 일치해야 합니다 |
 | 닉네임이 "이름 미제공" | 카카오 콘솔의 동의항목에서 닉네임을 켜세요 |
 | `state 값이 일치하지 않습니다` | 콜백 URL을 직접 열거나 북마크로 접근한 경우입니다. 로그인 버튼부터 다시 누르세요 |

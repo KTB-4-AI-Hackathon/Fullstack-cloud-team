@@ -15,7 +15,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import jakarta.servlet.http.HttpSession;
 
 @Controller
-@RequestMapping("/oauth/kakao")
+@RequestMapping("/auth/kakao")
 public class KakaoAuthController {
 
     private static final Logger log = LoggerFactory.getLogger(KakaoAuthController.class);

@@ -18,7 +18,7 @@
     <!-- 로그인 전 -->
     <section class="card" th:unless="${loginUser}">
         <h2>로그인</h2>
-        <a class="kakao-button" th:href="@{/oauth/kakao/login}"
+        <a class="kakao-button" th:href="@{/auth/kakao/login}"
            th:classappend="${kakaoConfigured} ? '' : 'disabled'">
             <svg class="kakao-symbol" viewBox="0 0 18 18" aria-hidden="true" focusable="false">
                 <path fill="currentColor"
@@ -40,7 +40,7 @@
     <section class="card" th:if="${loginUser}">
         <div class="card-header">
             <h2>로그인 완료</h2>
-            <form th:action="@{/oauth/kakao/logout}" method="post">
+            <form th:action="@{/auth/kakao/logout}" method="post">
                 <button type="submit" class="secondary">로그아웃</button>
             </form>
         </div>
