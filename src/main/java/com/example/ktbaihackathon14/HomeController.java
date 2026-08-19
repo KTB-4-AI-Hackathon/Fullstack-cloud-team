@@ -1,9 +1,13 @@
 package com.example.ktbaihackathon14;
 
-import org.springframework.beans.factory.annotation.Value;
+import com.example.ktbaihackathon14.login.KakaoOAuthClient;
+import com.example.ktbaihackathon14.login.LoginService;
+
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+
+import jakarta.servlet.http.HttpSession;
 
 /**
  * 서버 렌더링 경로의 예시.
@@ -12,26 +16,24 @@ import org.springframework.web.bind.annotation.GetMapping;
 @Controller
 public class HomeController {
 
-    /**
-     * 카카오 JavaScript 키. application.properties에 비어 있으면 빈 문자열이 들어온다.
-     */
-    private final String kakaoJavascriptKey;
+    private final LoginService loginService;
+    private final KakaoOAuthClient kakaoOAuthClient;
 
-    private final String kakaoRedirectUri;
-
-    public HomeController(
-            @Value("${kakao.javascript-key:}") String kakaoJavascriptKey,
-            @Value("${kakao.redirect-uri:}") String kakaoRedirectUri) {
-        this.kakaoJavascriptKey = kakaoJavascriptKey;
-        this.kakaoRedirectUri = kakaoRedirectUri;
+    public HomeController(LoginService loginService, KakaoOAuthClient kakaoOAuthClient) {
+        this.loginService = loginService;
+        this.kakaoOAuthClient = kakaoOAuthClient;
     }
 
     @GetMapping("/")
-    public String home(Model model) {
+    public String home(Model model, HttpSession session) {
         model.addAttribute("projectName", "KTB AI Hackathon 14");
         model.addAttribute("renderedBy", "Thymeleaf (서버 렌더링)");
-        model.addAttribute("kakaoJavascriptKey", kakaoJavascriptKey);
-        model.addAttribute("kakaoRedirectUri", kakaoRedirectUri);
+
+        // 로그인한 사용자가 있으면 완료 화면을, 없으면 로그인 버튼을 그린다.
+        model.addAttribute("loginUser", loginService.findLoggedInUser(session).orElse(null));
+        model.addAttribute("kakaoConfigured", kakaoOAuthClient.isConfigured());
+        model.addAttribute("kakaoRedirectUri", kakaoOAuthClient.redirectUri());
+
         return "index";
     }
 }

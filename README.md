@@ -40,10 +40,12 @@ compose.yaml                          # PostgreSQL(pgvector) 컨테이너 정의
 docker/postgres/init/                 # DB 최초 기동 시 1회 실행되는 SQL
 src/main/java/…/HomeController.java   # 화면 라우팅 (서버 렌더링)
 src/main/java/…/ApiController.java    # REST API
+src/main/java/…/login/                # 카카오 로그인
 src/main/resources/
   templates/                          # Thymeleaf 템플릿 (.html)
   static/css/, static/js/             # 정적 리소스
-  application.properties
+  application.properties              # 커밋되는 설정
+  application-local.properties        # 각자의 비밀 키 (커밋 안 됨)
 ```
 
 ### 화면은 어떻게 그리나요
@@ -72,51 +74,80 @@ docker compose exec postgres psql -U hackathon -d hackathon
 
 ## 카카오 로그인
 
-화면에 카카오 로그인 버튼이 있지만 **API 키가 비어 있어 비활성 상태**입니다.
-아래 두 곳만 채우면 동작합니다.
+동작하는 상태로 구현되어 있지만 **API 키가 비어 있어 버튼이 비활성**입니다.
+아래 두 단계만 하면 로그인이 됩니다.
 
-### 1. 키 발급
+### 1. 카카오 개발자 콘솔 설정
 
 [카카오 개발자 콘솔](https://developers.kakao.com) → 내 애플리케이션 → 애플리케이션 추가
 
-- **앱 설정 > 앱 키** 에서 **JavaScript 키**를 복사합니다. (REST API 키가 아닙니다)
-- **제품 설정 > 카카오 로그인** 을 **ON** 으로 켭니다.
-- **제품 설정 > 카카오 로그인 > Redirect URI** 에 아래 값을 등록합니다.
+| 위치 | 할 일 |
+|---|---|
+| 앱 설정 > 앱 키 | **REST API 키** 복사 (JavaScript 키 아님) |
+| 앱 설정 > 플랫폼 > Web | 사이트 도메인에 `http://localhost:8080` 등록 |
+| 제품 설정 > 카카오 로그인 | 활성화 **ON** |
+| 제품 설정 > 카카오 로그인 > Redirect URI | `http://localhost:8080/oauth/kakao/callback` 등록 |
+| 제품 설정 > 카카오 로그인 > 동의항목 | **닉네임**, **프로필 사진** 을 선택 동의로 설정 |
+| 제품 설정 > 카카오 로그인 > 보안 | Client Secret (선택. 켰다면 값 복사) |
 
-  ```
-  http://localhost:8080/oauth/kakao/callback
-  ```
+동의항목을 켜지 않으면 로그인은 되지만 닉네임이 내려오지 않아 "이름 미제공"으로 표시됩니다.
 
-- **앱 설정 > 플랫폼 > Web** 에 사이트 도메인 `http://localhost:8080` 을 등록합니다.
+### 2. 키 넣기
 
-### 2. 프로젝트에 넣기
+**`src/main/resources/application-local.properties`** 를 만들고 값을 채웁니다.
+이 파일은 `.gitignore`에 등록되어 있어 커밋되지 않습니다.
 
-`src/main/resources/application.properties`
+```bash
+cp src/main/resources/application-local.properties.example \
+   src/main/resources/application-local.properties
+```
 
 ```properties
-kakao.javascript-key=여기에_JavaScript_키
-kakao.redirect-uri=http://localhost:8080/oauth/kakao/callback
+kakao.rest-api-key=여기에_REST_API_키
+kakao.client-secret=          # Client Secret을 '사용안함'으로 뒀다면 비워두세요
 ```
 
 앱을 재시작하면 버튼이 활성화됩니다.
 
-> JavaScript 키는 브라우저에 노출되는 값이라 공개돼도 되는 키입니다.
-> 다만 **REST API 키와 Admin 키는 절대 저장소에 커밋하면 안 됩니다.**
-> 서버 측 토큰 교환을 붙일 때는 환경변수나 `application-local.properties`(gitignore 대상)로 분리하세요.
+> **REST API 키와 Client Secret은 절대 커밋하지 마세요.** 서버 전용 비밀값이라
+> 유출되면 제3자가 우리 앱 행세를 할 수 있습니다.
+> `application.properties`(커밋되는 파일)에는 키를 쓰지 않습니다.
 
-### 아직 구현되지 않은 것
+### 로그인이 어떻게 흘러가나
 
-현재는 **버튼과 카카오 인증 화면으로 보내는 것까지만** 되어 있습니다.
-로그인 후 돌아오는 `/oauth/kakao/callback`을 처리하는 컨트롤러는 없으므로,
-로그인을 완료하면 404가 뜹니다. 인가 코드로 토큰을 교환하는 서버 로직은 별도로 구현해야 합니다.
+```
+[카카오 로그인 버튼]
+  → GET /oauth/kakao/login          서버가 state를 만들어 세션에 저장
+  → 302 kauth.kakao.com/oauth/authorize
+  → 카카오 로그인 · 동의
+  → GET /oauth/kakao/callback?code=…&state=…
+       ├ state 대조 (위조된 콜백 차단)
+       ├ POST kauth.kakao.com/oauth/token   인가 코드 → 액세스 토큰
+       ├ GET  kapi.kakao.com/v2/user/me     회원번호 · 닉네임
+       ├ kakao_user 테이블에 저장 (회원번호 기준 upsert)
+       └ 세션에 사용자 ID 저장
+  → 302 /                           메인 화면이 "로그인 완료"로 바뀜
+```
 
-관련 파일:
+콜백에서 화면을 직접 그리지 않고 `/`로 리다이렉트합니다.
+인가 코드는 1회용이라, 콜백 URL을 새로고침하면 이미 쓴 코드로 재요청이 나가 실패하기 때문입니다.
+
+### 관련 파일
 
 | 파일 | 역할 |
 |---|---|
-| `templates/index.html` | 버튼 마크업, 키를 내려보내는 `<meta>` 태그, 카카오 SDK 로드 |
-| `static/js/app.js` | `Kakao.init()` 및 `Kakao.Auth.authorize()` 호출 |
-| `HomeController.java` | 설정값을 읽어 화면으로 전달 |
+| `login/KakaoAuthController` | `/login`, `/callback`, `/logout` 라우팅과 state 검증 |
+| `login/KakaoOAuthClient` | 카카오 서버 호출 (인가 URL 생성, 토큰 교환, 사용자 조회) |
+| `login/LoginService` | 인가 코드 → 토큰 → 사용자 정보 → 저장 흐름 |
+| `login/KakaoUser` | `kakao_user` 테이블 엔티티 |
+| `templates/index.html` | 로그인 전/후 화면 분기 |
+
+### 알아둘 점
+
+- **액세스 토큰을 DB에 평문 저장합니다.** 해커톤 범위의 선택이며, 운영 서비스라면 암호화 대상입니다.
+- 같은 사람이 다시 로그인하면 행이 늘지 않고 토큰만 갱신됩니다 (`kakao_id` unique).
+- 로그아웃은 **우리 서비스의 세션만** 지웁니다. 카카오 계정 로그아웃이나 연결 끊기는 하지 않습니다.
+- 리프레시 토큰을 저장만 하고 **갱신 로직은 없습니다.** 액세스 토큰이 만료되면(약 6시간) 다시 로그인해야 합니다.
 
 ## 개발 중 알아두면 좋은 것
 
@@ -149,3 +180,8 @@ docker compose down -v     # 데이터까지 삭제 후 초기화
 | `Failed to configure a DataSource` | 컨테이너가 안 뜬 경우입니다. `docker compose ps`로 상태를 확인하고 `docker compose logs postgres`를 보세요 |
 | DB를 처음부터 다시 만들고 싶음 | `docker compose down -v` 후 다시 실행 (`docker/postgres/init/`의 SQL이 재실행됩니다) |
 | 화면 수정이 반영되지 않음 | 위 "Build project automatically" 설정 확인 |
+| 로그인 버튼이 회색 | `application-local.properties`의 `kakao.rest-api-key`가 비어 있습니다 |
+| `KOE101 invalid_client` | REST API 키가 틀렸습니다. JavaScript 키를 넣지 않았는지 확인하세요 |
+| `KOE006 redirect_uri mismatch` | 카카오 콘솔의 Redirect URI가 `http://localhost:8080/oauth/kakao/callback`와 정확히 일치해야 합니다 |
+| 닉네임이 "이름 미제공" | 카카오 콘솔의 동의항목에서 닉네임을 켜세요 |
+| `state 값이 일치하지 않습니다` | 콜백 URL을 직접 열거나 북마크로 접근한 경우입니다. 로그인 버튼부터 다시 누르세요 |

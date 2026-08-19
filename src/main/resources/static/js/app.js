@@ -30,35 +30,3 @@ async function loadHealth() {
 
 refreshButton.addEventListener('click', loadHealth);
 loadHealth();
-
-// --- 카카오 로그인 ---
-
-const kakaoButton = document.getElementById('kakao-login-button');
-const kakaoMessage = document.getElementById('kakao-login-message');
-
-function metaContent(name) {
-    const meta = document.querySelector(`meta[name="${name}"]`);
-    return meta ? meta.content.trim() : '';
-}
-
-function setUpKakaoLogin() {
-    const javascriptKey = metaContent('kakao-js-key');
-    const redirectUri = metaContent('kakao-redirect-uri');
-
-    // 키가 비어 있으면 버튼만 보여주고 무엇을 채워야 하는지 알린다.
-    if (!javascriptKey) {
-        kakaoButton.disabled = true;
-        kakaoMessage.textContent =
-            'application.properties의 kakao.javascript-key가 비어 있습니다. 카카오 개발자 콘솔의 JavaScript 키를 넣어주세요.';
-        return;
-    }
-
-    Kakao.init(javascriptKey);
-    kakaoMessage.textContent = `로그인하면 ${redirectUri} 로 이동합니다.`;
-
-    kakaoButton.addEventListener('click', () => {
-        Kakao.Auth.authorize({ redirectUri });
-    });
-}
-
-setUpKakaoLogin();
